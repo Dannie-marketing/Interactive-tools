@@ -9,8 +9,8 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&display=swap" rel="stylesheet">
     <!-- Chosen Palette: Warm Neutrals with Muted Blue Accent -->
-    <!-- Application Structure Plan: The SPA is a linear, multi-stage funnel with a new seamless aesthetic. It now has two distinct final paths: one for homeowners and a new, separate path for architects/builders. This professional path provides technical data, design file downloads, and a "quote for tender" CTA, creating a highly tailored user journey. The logic is now conditional based on user role. -->
-    <!-- Visualization & Content Choices: The application uses interactive HTML/CSS components. Report Info: Technical specifications, load capacities, installation requirements. Goal: Serve two distinct user personas (homeowner vs. professional) with relevant information and CTAs. Presentation: A new professional results screen is added. Interaction: The assessment flow now branches based on the user's role. Justification: This persona-based branching makes the tool significantly more valuable for B2B users while keeping the homeowner journey simple and clear. Library/Method: Vanilla JS for conditional logic and DOM manipulation. -->
+    <!-- Application Structure Plan: The SPA is a linear funnel that now branches immediately after the first question. Users choosing the 'in-ground' path get a series of CTX-specific questions. Users choosing the 'on-surface' path are taken directly to the Spinsy recommendation, creating a much faster and more direct user journey. The professional path remains for CTX recommendations. -->
+    <!-- Visualization & Content Choices: The application uses interactive HTML/CSS components. Report Info: Technical specifications, installation types. Goal: Streamline the user journey by asking only relevant questions post-bifurcation. Presentation: The JS logic is refactored to handle two distinct question flows. Interaction: User's first choice now dictates the entire subsequent path. Justification: This direct approach respects the user's time and provides a more logical, tailored experience. Library/Method: Vanilla JS for conditional logic and DOM manipulation. -->
     <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
     <style>
         body {
@@ -232,57 +232,47 @@
             dualVehicle: '<svg class="w-8 h-8 text-blue-600 mx-auto" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M6.429 9.75L2.25 12l4.179 2.25m0-4.5l5.571 3 5.571-3m-11.142 0L2.25 12l4.179 2.25M6.429 15.75l5.571 3 5.571-3m-11.142 0L2.25 18l4.179 2.25" /></svg>',
         };
         
-        const assessmentData = [
-            {
+        const assessmentData = {
+            'installation': {
                 id: 'installation',
                 title: "Installation Preference",
-                subtitle: "Are you ready for a permanent, integrated solution? This is the biggest factor in your decision.",
+                subtitle: "Are you ready for a permanent, integrated solution, or do you prefer on-surface convenience?",
                 options: [
-                    { value: 'inground', text: "Yes, I want a seamless, in-ground look.", description: "I'm prepared for the necessary civil works (digging a pit) to achieve a premium, integrated finish." },
+                    { value: 'inground', text: "Yes, I want a seamless, in-ground look.", description: "I'm prepared for the necessary civil works to achieve a premium, integrated finish." },
                     { value: 'onsurface', text: "No, I prefer a straightforward on-surface solution.", description: "I want to avoid construction and install a turntable directly on my existing surface." }
                 ]
             },
-            {
-                id: 'finish',
-                title: "Aesthetic Preference",
-                subtitle: "What style best suits your home's driveway or garage?",
+            'ctx_finish': {
+                id: 'ctx_finish',
+                title: "CTX Finish Preference",
+                subtitle: "What style best suits your project's aesthetic?",
                 options: [
                     { value: 'standard', text: "Standard Chequer Plate", description: "A durable, hot-dipped galvanised steel finish. Functional and built to last." },
-                    { value: 'custom', text: "Custom Infill Finish", description: "I want to match my existing surface (pavers, tiles, concrete, etc.) for a completely seamless look." },
-                    { value: 'simple_onsurface', text: "Simple On-Surface Plate", description: "A non-skid painted steel surface that is practical and easy to install." }
+                    { value: 'custom', text: "Custom Infill Finish", description: "To match the existing surface (pavers, tiles, concrete, etc.) for a completely seamless look." }
                 ]
             },
-            {
-                id: 'portability',
-                title: "Portability Needs",
-                subtitle: "Consider your long-term plans. Is this turntable for your 'forever home'?",
+            'ctx_vehicle': {
+                id: 'ctx_vehicle',
+                title: "Vehicle Requirements",
+                subtitle: "What will the turntable need to accommodate?",
                 options: [
-                    { value: 'permanent', text: "It's a permanent addition.", description: "I don't plan on moving and want to invest in a permanent feature for my property." },
-                    { value: 'portable', text: "I might move in the future.", description: "I'd like the option to take my turntable with me to a new property if I decide to sell." }
+                    { value: 'standard_single', text: "One Standard Car/SUV", description: "A single vehicle weighing less than 4,000 kg." },
+                    { value: 'large_single', text: "One Heavy or Large Vehicle", description: "A vehicle heavier than 4,000 kg or with a long wheelbase." },
+                    { value: 'dual_vehicle', text: "Two Vehicles", description: "To accommodate two standard-sized vehicles at once." }
                 ]
             },
-            {
-                id: 'vehicle',
-                title: "Your Vehicle(s)",
-                subtitle: "What will you be parking? This helps match the turntable's capacity to your needs.",
-                options: [
-                    { value: 'standard_single', text: "One Standard Car/SUV", description: "A single vehicle weighing less than 4,000 kg (e.g., sedans, most SUVs)." },
-                    { value: 'large_single', text: "One Heavy or Large Vehicle", description: "My vehicle is heavier than 4,000 kg or has a long wheelbase." },
-                    { value: 'dual_vehicle', text: "Two Vehicles", description: "I need a turntable that can accommodate two standard-sized vehicles at once." }
-                ]
-            },
-            {
-                id: 'team',
+            'ctx_team': {
+                id: 'ctx_team',
                 title: "Who is involved in your project?",
                 subtitle: "This helps us understand how to best support your installation.",
                 options: [
-                    { value: 'homeowner', text: "I am the homeowner managing the project.", description: "" },
-                    { value: 'architect', text: "I'm working with an Architect/Designer.", description: "" },
-                    { value: 'builder', text: "I'm working with a Builder.", description: "" },
-                    { value: 'professional', text: "I am the Architect/Builder for this project.", description: "" }
+                    { value: 'homeowner', text: "I am the homeowner managing the project." },
+                    { value: 'architect', text: "I'm working with an Architect/Designer." },
+                    { value: 'builder', text: "I'm working with a Builder." },
+                    { value: 'professional', text: "I am the Architect/Builder for this project." }
                 ]
             }
-        ];
+        };
 
         const resultsData = {
             spinsy: {
@@ -491,7 +481,7 @@
             });
         };
         
-        const getQuestionById = (id) => assessmentData.find(q => q.id === id);
+        const getQuestionById = (id) => assessmentData[id];
 
         goToFormBtn.addEventListener('click', () => {
             startScreen.classList.add('hidden');
@@ -557,34 +547,33 @@
             userAnswers[questionId] = value;
             
             if (questionId === 'installation') {
-                const commonFlow = ['finish', 'portability', 'vehicle'];
                 if (value === 'inground') {
-                    questionFlow.push(...commonFlow.map(getQuestionById), getQuestionById('team'));
-                } else {
-                    questionFlow.push(...commonFlow.map(getQuestionById));
+                    // Set up the CTX-specific question path
+                    questionFlow = [
+                        getQuestionById('ctx_finish'),
+                        getQuestionById('ctx_vehicle'),
+                        getQuestionById('ctx_team')
+                    ];
+                    currentQuestionIndex = 0;
+                    displayQuestion();
+                } else { // 'onsurface' was selected
+                    showResults();
                 }
-            }
-
-            if (questionId === 'finish') {
-                if (value === 'simple_onsurface') userAnswers['installation'] = 'onsurface';
-                if (value === 'standard' || value === 'custom') userAnswers['installation'] = 'inground';
-            }
-             if (questionId === 'portability' && value === 'portable') {
-                 userAnswers['installation'] = 'onsurface';
-             }
-
-            currentQuestionIndex++;
-            if (currentQuestionIndex < questionFlow.length) {
-                displayQuestion();
             } else {
-                showResults();
+                // This logic handles moving through the CTX-specific path
+                currentQuestionIndex++;
+                if (currentQuestionIndex < questionFlow.length) {
+                    displayQuestion();
+                } else {
+                    showResults();
+                }
             }
         }
 
         function showResults() {
             assessmentScreen.classList.add('hidden');
             updateStageProgress(4);
-            const userRole = userAnswers['team'];
+            const userRole = userAnswers['ctx_team'];
 
             if (userRole === 'professional') {
                 showProfessionalResults();
@@ -745,14 +734,15 @@
 
         function calculateResult() {
             const installation = userAnswers['installation'];
-            const finish = userAnswers['finish'];
-            const portability = userAnswers['portability'];
-            const vehicle = userAnswers['vehicle'];
 
-            if (installation === 'onsurface' || finish === 'simple_onsurface' || portability === 'portable') {
+            if (installation === 'onsurface') {
                 return 'spinsy';
             }
 
+            // In-ground (CTX) path logic
+            const finish = userAnswers['ctx_finish'];
+            const vehicle = userAnswers['ctx_vehicle'];
+            
             if (vehicle === 'standard_single') {
                 if (finish === 'custom') return 'ctx_pr';
                 return 'ctx';
@@ -763,7 +753,7 @@
                 return 'ctx_plus';
             }
 
-            return 'spinsy'; // Fallback
+            return 'ctx'; // Fallback for CTX path
         }
         
         updateStageProgress(1);
